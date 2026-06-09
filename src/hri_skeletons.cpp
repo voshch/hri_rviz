@@ -79,12 +79,16 @@ SkeletonsDisplay::SkeletonsDisplay()
     " This option allows you to set a prefix.  Mainly useful for multi-robot situations.",
     this, SLOT(updateTfPrefix()));
 
+  namespace_property_ = new StringProperty(
+    "Namespace", "",
+    "ROS namespace the ROS4HRI /humans topics live under (e.g. /arena/env_0). "
+    "Empty subscribes to the global /humans.",
+    this, SLOT(updateNamespace()));
+
   hri_executor_ = rclcpp::executors::MultiThreadedExecutor::make_shared();
-  hri_node_ = rclcpp::Node::make_shared("hri_node_hri_skeletons");
   async_client_node_ = rclcpp::Node::make_shared("async_client_node");
-  hri_executor_->add_node(hri_node_);
   hri_executor_->add_node(async_client_node_);
-  hri_listener_ = hri::HRIListener::create(hri_node_);
+  setupListener();
 
   visual_enabled_property_ = new Property(
     "Visual Enabled", true,
@@ -133,6 +137,29 @@ void SkeletonsDisplay::onInitialize()
   updateAlpha();
 
   transformer_guard_->initialize(context_);
+}
+
+void SkeletonsDisplay::setupListener()
+{
+  if (hri_node_) {
+    hri_executor_->remove_node(hri_node_);
+  }
+  hri_listener_.reset();
+  humans_.clear();
+
+  const std::string ns = namespace_property_->getStdString();
+  rclcpp::NodeOptions options;
+  options.use_global_arguments(false);
+  hri_node_ = rclcpp::Node::make_shared(
+    "hri_node_hri_skeletons", ns.empty() ? "/" : ns, options);
+  hri_executor_->add_node(hri_node_);
+  hri_listener_ = hri::HRIListener::create(hri_node_);
+}
+
+void SkeletonsDisplay::updateNamespace()
+{
+  clear();
+  setupListener();
 }
 
 void SkeletonsDisplay::updateAlpha()

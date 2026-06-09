@@ -125,12 +125,16 @@ private Q_SLOTS:
   void updateAlpha();
   void updateMassVisible();
   void updateInertiaVisible();
+  void updateNamespace();
 
 protected:
   virtual void load_urdf(HumanPtr & human);
   void display_urdf_content(HumanPtr & human);
   void updateRobot(HumanPtr & human);
   void updateBodies();
+
+  // (Re)build hri_node_ in namespace_property_'s namespace and its HRIListener.
+  void setupListener();
 
   // overrides from Display
   void onEnable() override;
@@ -148,6 +152,7 @@ protected:
   rviz_common::properties::FloatProperty * update_rate_property_;
   rviz_common::properties::FloatProperty * alpha_property_;
   rviz_common::properties::StringProperty * tf_prefix_property_;
+  rviz_common::properties::StringProperty * namespace_property_;
 
   rviz_common::properties::Property * mass_properties_;
   rviz_common::properties::Property * mass_enabled_property_;
